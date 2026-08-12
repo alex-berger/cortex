@@ -116,16 +116,22 @@ type blocksStoreQueryableMetrics struct {
 func newBlocksStoreQueryableMetrics(reg prometheus.Registerer) *blocksStoreQueryableMetrics {
 	return &blocksStoreQueryableMetrics{
 		storesHit: promauto.With(reg).NewHistogram(prometheus.HistogramOpts{
-			Namespace: "cortex",
-			Name:      "querier_storegateway_instances_hit_per_query",
-			Help:      "Number of store-gateway instances hit for a single query.",
-			Buckets:   []float64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10},
+			Namespace:                       "cortex",
+			Name:                            "querier_storegateway_instances_hit_per_query",
+			Help:                            "Number of store-gateway instances hit for a single query.",
+			Buckets:                         []float64{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10},
+			NativeHistogramBucketFactor:     1.1,
+			NativeHistogramMaxBucketNumber:  100,
+			NativeHistogramMinResetDuration: time.Hour,
 		}),
 		refetches: promauto.With(reg).NewHistogram(prometheus.HistogramOpts{
-			Namespace: "cortex",
-			Name:      "querier_storegateway_refetches_per_query",
-			Help:      "Number of re-fetches attempted while querying store-gateway instances due to missing blocks.",
-			Buckets:   []float64{0, 1, 2, 4, 8},
+			Namespace:                       "cortex",
+			Name:                            "querier_storegateway_refetches_per_query",
+			Help:                            "Number of re-fetches attempted while querying store-gateway instances due to missing blocks.",
+			Buckets:                         []float64{0, 1, 2, 4, 8},
+			NativeHistogramBucketFactor:     1.1,
+			NativeHistogramMaxBucketNumber:  100,
+			NativeHistogramMinResetDuration: time.Hour,
 		}),
 	}
 }
@@ -204,7 +210,7 @@ func NewBlocksStoreQueryableFromConfig(querierCfg Config, gatewayCfg storegatewa
 			MaxStalePeriod:           storageCfg.BucketStore.BucketIndex.MaxStalePeriod,
 			IgnoreDeletionMarksDelay: storageCfg.BucketStore.IgnoreDeletionMarksDelay,
 			IgnoreBlocksWithin:       storageCfg.BucketStore.IgnoreBlocksWithin,
-		}, bucketClient, limits, logger, reg)
+		}, bucketClient, limits, logger, extprom.WrapRegistererWith(prometheus.Labels{"component": "store-queryable"}, reg))
 	} else {
 		usersScanner, err := users.NewScanner(storageCfg.UsersScanner, bucketClient, logger, extprom.WrapRegistererWith(prometheus.Labels{"component": "querier"}, reg))
 		if err != nil {
@@ -1197,7 +1203,7 @@ func convertBlockHintsToULIDs(hints []hintspb.Block) ([]ulid.ULID, error) {
 // detachSeriesFromBuffer re-allocates label strings and chunk data byte slices
 // so that the series no longer references the gRPC unmarshal buffer.
 func detachSeriesFromBuffer(s *storepb.Series) {
-	labelpb.ReAllocZLabelsStrings(&s.Labels, false)
+	labelpb.ReAllocZLabelsStrings(&s.Labels)
 	for i := range s.Chunks {
 		if s.Chunks[i].Raw != nil && len(s.Chunks[i].Raw.Data) > 0 {
 			s.Chunks[i].Raw.Data = append([]byte(nil), s.Chunks[i].Raw.Data...)
@@ -1253,8 +1259,9 @@ func isRetryableError(err error) bool {
 	case codes.Canceled:
 		return strings.Contains(err.Error(), "grpc: the client connection is closing")
 	case codes.Unknown:
-		// Catch chunks pool exhaustion error only.
-		return strings.Contains(err.Error(), pool.ErrPoolExhausted.Error())
+		// Catch chunks pool exhaustion error or concurrent data bytes limit exceeded error.
+		return strings.Contains(err.Error(), pool.ErrPoolExhausted.Error()) ||
+			strings.Contains(err.Error(), storegateway.ErrMaxConcurrentDataBytesLimitExceeded.Error())
 	default:
 		return false
 	}

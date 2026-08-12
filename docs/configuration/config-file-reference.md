@@ -186,6 +186,19 @@ parquet_converter:
   # CLI flag: -parquet-converter.max-rows-per-row-group
   [max_rows_per_row_group: <int> | default = 1000000]
 
+  # Maximum number of row groups per parquet shard. Each shard holds at most
+  # num-row-groups * max-rows-per-row-group series, so lowering this value
+  # splits a block into more parquet shards for better read parallelization. 0
+  # means unlimited (single shard).
+  # CLI flag: -parquet-converter.num-row-groups
+  [num_row_groups: <int> | default = 0]
+
+  # Maximum number of columns per Parquet file. When exceeded, conversion will
+  # automatically shard the data into multiple files. 0 uses the library default
+  # (32767).
+  # CLI flag: -parquet-converter.max-num-columns
+  [max_num_columns: <int> | default = 0]
+
   # Enable disk-based write buffering to reduce memory consumption during
   # parquet file generation.
   # CLI flag: -parquet-converter.file-buffer-enabled
@@ -711,7 +724,7 @@ alertmanager_client:
 The `alertmanager_storage_config` configures the Cortex alertmanager storage backend.
 
 ```yaml
-# Backend storage to use. Supported backends are: s3, gcs, azure, swift,
+# Backend storage to use. Supported backends are: s3, gcs, azure, swift, oci,
 # filesystem, configdb, local.
 # CLI flag: -alertmanager-storage.backend
 [backend: <string> | default = "s3"]
@@ -845,7 +858,7 @@ azure:
   # Azure storage endpoint suffix without schema. The account name will be
   # prefixed to this value to create the FQDN
   # CLI flag: -alertmanager-storage.azure.endpoint-suffix
-  [endpoint_suffix: <string> | default = ""]
+  [endpoint_suffix: <string> | default = "blob.core.windows.net"]
 
   # Number of retries for recoverable errors
   # CLI flag: -alertmanager-storage.azure.max-retries
@@ -989,6 +1002,59 @@ swift:
   # CLI flag: -alertmanager-storage.swift.request-timeout
   [request_timeout: <duration> | default = 5s]
 
+oci:
+  # The OCI configuration provider to use. Supported values are: default,
+  # instance-principal, raw, oke-workload-identity.
+  # CLI flag: -alertmanager-storage.oci.provider
+  [provider: <string> | default = "default"]
+
+  # The OCI bucket name.
+  # CLI flag: -alertmanager-storage.oci.bucket
+  [bucket: <string> | default = ""]
+
+  # The OCID of the compartment that contains the bucket.
+  # CLI flag: -alertmanager-storage.oci.compartment-ocid
+  [compartment_ocid: <string> | default = ""]
+
+  # The OCID of the tenancy. Required when the provider is 'raw'.
+  # CLI flag: -alertmanager-storage.oci.tenancy-ocid
+  [tenancy_ocid: <string> | default = ""]
+
+  # The OCID of the user. Required when the provider is 'raw'.
+  # CLI flag: -alertmanager-storage.oci.user-ocid
+  [user_ocid: <string> | default = ""]
+
+  # The OCI region. Required when the provider is 'raw'.
+  # CLI flag: -alertmanager-storage.oci.region
+  [region: <string> | default = ""]
+
+  # The fingerprint of the API signing key. Required when the provider is 'raw'.
+  # CLI flag: -alertmanager-storage.oci.fingerprint
+  [fingerprint: <string> | default = ""]
+
+  # The API signing private key in PEM format. Required when the provider is
+  # 'raw'.
+  # CLI flag: -alertmanager-storage.oci.private-key
+  [privatekey: <string> | default = ""]
+
+  # The passphrase for the API signing private key, if the key is encrypted.
+  # CLI flag: -alertmanager-storage.oci.private-key-passphrase
+  [passphrase: <string> | default = ""]
+
+  # The part size in bytes used for multipart uploads. 0 uses the provider
+  # default.
+  # CLI flag: -alertmanager-storage.oci.part-size
+  [part_size: <int> | default = 0]
+
+  # The maximum number of request attempts when encountering recoverable errors.
+  # Values of 0 or 1 disable retries.
+  # CLI flag: -alertmanager-storage.oci.max-request-retries
+  [max_request_retries: <int> | default = 3]
+
+  # The fixed interval in seconds to wait between request retry attempts.
+  # CLI flag: -alertmanager-storage.oci.request-retry-interval
+  [request_retry_interval: <int> | default = 10]
+
 filesystem:
   # Local filesystem storage directory.
   # CLI flag: -alertmanager-storage.filesystem.dir
@@ -1030,7 +1096,7 @@ users_scanner:
 The `blocks_storage_config` configures the blocks storage.
 
 ```yaml
-# Backend storage to use. Supported backends are: s3, gcs, azure, swift,
+# Backend storage to use. Supported backends are: s3, gcs, azure, swift, oci,
 # filesystem.
 # CLI flag: -blocks-storage.backend
 [backend: <string> | default = "s3"]
@@ -1164,7 +1230,7 @@ azure:
   # Azure storage endpoint suffix without schema. The account name will be
   # prefixed to this value to create the FQDN
   # CLI flag: -blocks-storage.azure.endpoint-suffix
-  [endpoint_suffix: <string> | default = ""]
+  [endpoint_suffix: <string> | default = "blob.core.windows.net"]
 
   # Number of retries for recoverable errors
   # CLI flag: -blocks-storage.azure.max-retries
@@ -1308,6 +1374,59 @@ swift:
   # CLI flag: -blocks-storage.swift.request-timeout
   [request_timeout: <duration> | default = 5s]
 
+oci:
+  # The OCI configuration provider to use. Supported values are: default,
+  # instance-principal, raw, oke-workload-identity.
+  # CLI flag: -blocks-storage.oci.provider
+  [provider: <string> | default = "default"]
+
+  # The OCI bucket name.
+  # CLI flag: -blocks-storage.oci.bucket
+  [bucket: <string> | default = ""]
+
+  # The OCID of the compartment that contains the bucket.
+  # CLI flag: -blocks-storage.oci.compartment-ocid
+  [compartment_ocid: <string> | default = ""]
+
+  # The OCID of the tenancy. Required when the provider is 'raw'.
+  # CLI flag: -blocks-storage.oci.tenancy-ocid
+  [tenancy_ocid: <string> | default = ""]
+
+  # The OCID of the user. Required when the provider is 'raw'.
+  # CLI flag: -blocks-storage.oci.user-ocid
+  [user_ocid: <string> | default = ""]
+
+  # The OCI region. Required when the provider is 'raw'.
+  # CLI flag: -blocks-storage.oci.region
+  [region: <string> | default = ""]
+
+  # The fingerprint of the API signing key. Required when the provider is 'raw'.
+  # CLI flag: -blocks-storage.oci.fingerprint
+  [fingerprint: <string> | default = ""]
+
+  # The API signing private key in PEM format. Required when the provider is
+  # 'raw'.
+  # CLI flag: -blocks-storage.oci.private-key
+  [privatekey: <string> | default = ""]
+
+  # The passphrase for the API signing private key, if the key is encrypted.
+  # CLI flag: -blocks-storage.oci.private-key-passphrase
+  [passphrase: <string> | default = ""]
+
+  # The part size in bytes used for multipart uploads. 0 uses the provider
+  # default.
+  # CLI flag: -blocks-storage.oci.part-size
+  [part_size: <int> | default = 0]
+
+  # The maximum number of request attempts when encountering recoverable errors.
+  # Values of 0 or 1 disable retries.
+  # CLI flag: -blocks-storage.oci.max-request-retries
+  [max_request_retries: <int> | default = 3]
+
+  # The fixed interval in seconds to wait between request retry attempts.
+  # CLI flag: -blocks-storage.oci.request-retry-interval
+  [request_retry_interval: <int> | default = 10]
+
 filesystem:
   # Local filesystem storage directory.
   # CLI flag: -blocks-storage.filesystem.dir
@@ -1335,6 +1454,14 @@ bucket_store:
   # limit is shared across all tenants. 0 to disable.
   # CLI flag: -blocks-storage.bucket-store.max-inflight-requests
   [max_inflight_requests: <int> | default = 0]
+
+  # [Experimental] Max number of data bytes (postings, series and chunks)
+  # fetched from object storage via the Series() API call and processed
+  # concurrently across all queries. The limit is shared across all tenants.
+  # When the limit is reached, new requests are rejected with HTTP 503. 0 to
+  # disable.
+  # CLI flag: -blocks-storage.bucket-store.max-concurrent-data-bytes
+  [max_concurrent_data_bytes: <int> | default = 0]
 
   # Maximum number of concurrent tenants syncing blocks.
   # CLI flag: -blocks-storage.bucket-store.tenant-sync-concurrency
@@ -2376,6 +2503,238 @@ bucket_store:
     # CLI flag: -blocks-storage.bucket-store.parquet-labels-cache.subrange-ttl
     [subrange_ttl: <duration> | default = 24h]
 
+  parquet_row_ranges_cache:
+    # The parquet row ranges cache backend type. Single or Multiple cache
+    # backend can be provided. Supported values in single cache: memcached,
+    # redis, inmemory, and '' (disable). Supported values in multi level cache:
+    # a comma-separated list of (inmemory, memcached, redis)
+    # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.backend
+    [backend: <string> | default = ""]
+
+    inmemory:
+      # Maximum size in bytes of in-memory parquet-row-ranges cache used (shared
+      # between all tenants).
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.inmemory.max-size-bytes
+      [max_size_bytes: <int> | default = 1073741824]
+
+    memcached:
+      # Comma separated list of memcached addresses. Supported prefixes are:
+      # dns+ (looked up as an A/AAAA query), dnssrv+ (looked up as a SRV query,
+      # dnssrvnoa+ (looked up as a SRV query, with no A/AAAA lookup made after
+      # that).
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.addresses
+      [addresses: <string> | default = ""]
+
+      # The socket read/write timeout.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.timeout
+      [timeout: <duration> | default = 100ms]
+
+      # The maximum number of idle connections that will be maintained per
+      # address.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.max-idle-connections
+      [max_idle_connections: <int> | default = 16]
+
+      # The maximum number of concurrent asynchronous operations can occur.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.max-async-concurrency
+      [max_async_concurrency: <int> | default = 3]
+
+      # The maximum number of enqueued asynchronous operations allowed.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.max-async-buffer-size
+      [max_async_buffer_size: <int> | default = 10000]
+
+      # The maximum number of concurrent connections running get operations. If
+      # set to 0, concurrency is unlimited.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.max-get-multi-concurrency
+      [max_get_multi_concurrency: <int> | default = 100]
+
+      # The maximum number of keys a single underlying get operation should run.
+      # If more keys are specified, internally keys are split into multiple
+      # batches and fetched concurrently, honoring the max concurrency. If set
+      # to 0, the max batch size is unlimited.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.max-get-multi-batch-size
+      [max_get_multi_batch_size: <int> | default = 0]
+
+      # The maximum size of an item stored in memcached. Bigger items are not
+      # stored. If set to 0, no maximum size is enforced.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.max-item-size
+      [max_item_size: <int> | default = 1048576]
+
+      # Use memcached auto-discovery mechanism provided by some cloud provider
+      # like GCP and AWS
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.auto-discovery
+      [auto_discovery: <boolean> | default = false]
+
+      set_async_circuit_breaker_config:
+        # If true, enable circuit breaker.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.set-async.circuit-breaker.enabled
+        [enabled: <boolean> | default = false]
+
+        # Maximum number of requests allowed to pass through when the circuit
+        # breaker is half-open. If set to 0, by default it allows 1 request.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.set-async.circuit-breaker.half-open-max-requests
+        [half_open_max_requests: <int> | default = 10]
+
+        # Period of the open state after which the state of the circuit breaker
+        # becomes half-open. If set to 0, by default open duration is 60
+        # seconds.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.set-async.circuit-breaker.open-duration
+        [open_duration: <duration> | default = 5s]
+
+        # Minimal requests to trigger the circuit breaker.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.set-async.circuit-breaker.min-requests
+        [min_requests: <int> | default = 50]
+
+        # Consecutive failures to determine if the circuit breaker should open.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.set-async.circuit-breaker.consecutive-failures
+        [consecutive_failures: <int> | default = 5]
+
+        # Failure percentage to determine if the circuit breaker should open.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.memcached.set-async.circuit-breaker.failure-percent
+        [failure_percent: <float> | default = 0.05]
+
+    redis:
+      # Comma separated list of redis addresses. Supported prefixes are: dns+
+      # (looked up as an A/AAAA query), dnssrv+ (looked up as a SRV query,
+      # dnssrvnoa+ (looked up as a SRV query, with no A/AAAA lookup made after
+      # that).
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.addresses
+      [addresses: <string> | default = ""]
+
+      # Redis username.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.username
+      [username: <string> | default = ""]
+
+      # Redis password.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.password
+      [password: <string> | default = ""]
+
+      # Database to be selected after connecting to the server.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.db
+      [db: <int> | default = 0]
+
+      # Specifies the master's name. Must be not empty for Redis Sentinel.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.master-name
+      [master_name: <string> | default = ""]
+
+      # The maximum number of concurrent GetMulti() operations. If set to 0,
+      # concurrency is unlimited.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.max-get-multi-concurrency
+      [max_get_multi_concurrency: <int> | default = 100]
+
+      # The maximum size per batch for mget.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.get-multi-batch-size
+      [get_multi_batch_size: <int> | default = 100]
+
+      # The maximum number of concurrent SetMulti() operations. If set to 0,
+      # concurrency is unlimited.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.max-set-multi-concurrency
+      [max_set_multi_concurrency: <int> | default = 100]
+
+      # The maximum size per batch for pipeline set.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.set-multi-batch-size
+      [set_multi_batch_size: <int> | default = 100]
+
+      # The maximum number of concurrent asynchronous operations can occur.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.max-async-concurrency
+      [max_async_concurrency: <int> | default = 3]
+
+      # The maximum number of enqueued asynchronous operations allowed.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.max-async-buffer-size
+      [max_async_buffer_size: <int> | default = 10000]
+
+      # Client dial timeout.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.dial-timeout
+      [dial_timeout: <duration> | default = 5s]
+
+      # Client read timeout.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.read-timeout
+      [read_timeout: <duration> | default = 3s]
+
+      # Client write timeout.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.write-timeout
+      [write_timeout: <duration> | default = 3s]
+
+      # Whether to enable tls for redis connection.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.tls-enabled
+      [tls_enabled: <boolean> | default = false]
+
+      # Path to the client certificate file, which will be used for
+      # authenticating with the server. Also requires the key path to be
+      # configured.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.tls-cert-path
+      [tls_cert_path: <string> | default = ""]
+
+      # Path to the key file for the client certificate. Also requires the
+      # client certificate to be configured.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.tls-key-path
+      [tls_key_path: <string> | default = ""]
+
+      # Path to the CA certificates file to validate server certificate against.
+      # If not set, the host's root CA certificates are used.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.tls-ca-path
+      [tls_ca_path: <string> | default = ""]
+
+      # Override the expected name on the server certificate.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.tls-server-name
+      [tls_server_name: <string> | default = ""]
+
+      # Skip validating server certificate.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.tls-insecure-skip-verify
+      [tls_insecure_skip_verify: <boolean> | default = false]
+
+      # If not zero then client-side caching is enabled. Client-side caching is
+      # when data is stored in memory instead of fetching data each time. See
+      # https://redis.io/docs/manual/client-side-caching/ for more info.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.cache-size
+      [cache_size: <int> | default = 0]
+
+      set_async_circuit_breaker_config:
+        # If true, enable circuit breaker.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.set-async.circuit-breaker.enabled
+        [enabled: <boolean> | default = false]
+
+        # Maximum number of requests allowed to pass through when the circuit
+        # breaker is half-open. If set to 0, by default it allows 1 request.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.set-async.circuit-breaker.half-open-max-requests
+        [half_open_max_requests: <int> | default = 10]
+
+        # Period of the open state after which the state of the circuit breaker
+        # becomes half-open. If set to 0, by default open duration is 60
+        # seconds.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.set-async.circuit-breaker.open-duration
+        [open_duration: <duration> | default = 5s]
+
+        # Minimal requests to trigger the circuit breaker.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.set-async.circuit-breaker.min-requests
+        [min_requests: <int> | default = 50]
+
+        # Consecutive failures to determine if the circuit breaker should open.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.set-async.circuit-breaker.consecutive-failures
+        [consecutive_failures: <int> | default = 5]
+
+        # Failure percentage to determine if the circuit breaker should open.
+        # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.redis.set-async.circuit-breaker.failure-percent
+        [failure_percent: <float> | default = 0.05]
+
+    multilevel:
+      # The maximum number of concurrent asynchronous operations can occur when
+      # backfilling cache items.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.multilevel.max-async-concurrency
+      [max_async_concurrency: <int> | default = 3]
+
+      # The maximum number of enqueued asynchronous operations allowed when
+      # backfilling cache items.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.multilevel.max-async-buffer-size
+      [max_async_buffer_size: <int> | default = 10000]
+
+      # The maximum number of items to backfill per asynchronous operation.
+      # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.multilevel.max-backfill-items
+      [max_backfill_items: <int> | default = 10000]
+
+    # TTL for caching parquet row ranges.
+    # CLI flag: -blocks-storage.bucket-store.parquet-row-ranges-cache.ttl
+    [ttl: <duration> | default = 10m]
+
   # Maximum number of entries in the regex matchers cache. 0 to disable.
   # CLI flag: -blocks-storage.bucket-store.matchers-cache-max-items
   [matchers_cache_max_items: <int> | default = 0]
@@ -2411,13 +2770,14 @@ bucket_store:
     [enabled: <boolean> | default = true]
 
     # How frequently a bucket index, which previously failed to load, should be
-    # tried to load again. This option is used only by querier.
+    # tried to load again. This option is used by querier and store-gateway
+    # parquet mode.
     # CLI flag: -blocks-storage.bucket-store.bucket-index.update-on-error-interval
     [update_on_error_interval: <duration> | default = 1m]
 
     # How long a unused bucket index should be cached. Once this timeout
     # expires, the unused bucket index is removed from the in-memory cache. This
-    # option is used only by querier.
+    # option is used by querier and store-gateway parquet mode.
     # CLI flag: -blocks-storage.bucket-store.bucket-index.idle-timeout
     [idle_timeout: <duration> | default = 1h]
 
@@ -2502,6 +2862,14 @@ bucket_store:
   # [Experimental] TTL of the Parquet shard cache. 0 to no TTL.
   # CLI flag: -blocks-storage.bucket-store.parquet-shard-cache-ttl
   [parquet_shard_cache_ttl: <duration> | default = 24h]
+
+  # Maximum number of concurrent goroutines per query applied at each level of
+  # parquet processing: shard querying, row group processing, and column
+  # materialization. Note: this limit is applied independently at each level, so
+  # the total goroutines per query can grow multiplicatively (up to N^3 in the
+  # worst case).
+  # CLI flag: -blocks-storage.bucket-store.parquet-query-concurrency
+  [parquet_query_concurrency: <int> | default = 4]
 
 tsdb:
   # Local directory to store TSDBs in the ingesters.
@@ -3339,6 +3707,14 @@ ring:
 # goroutine will be created for each push request.
 # CLI flag: -distributor.num-push-workers
 [num_push_workers: <int> | default = 0]
+
+# EXPERIMENTAL: Number of go routines to handle query fan-out calls from
+# distributors (queriers and rulers) to ingesters. When no workers are
+# available, a new goroutine will be spawned automatically. If set to 0
+# (default), workers are disabled, and a new goroutine will be created for each
+# query request.
+# CLI flag: -distributor.num-query-workers
+[num_query_workers: <int> | default = 0]
 
 instance_limits:
   # Max ingestion rate (samples/sec) that this distributor will accept. This
@@ -5907,7 +6283,7 @@ thanos_engine:
 The `ruler_storage_config` configures the Cortex ruler storage backend.
 
 ```yaml
-# Backend storage to use. Supported backends are: s3, gcs, azure, swift,
+# Backend storage to use. Supported backends are: s3, gcs, azure, swift, oci,
 # filesystem, configdb, local.
 # CLI flag: -ruler-storage.backend
 [backend: <string> | default = "s3"]
@@ -6041,7 +6417,7 @@ azure:
   # Azure storage endpoint suffix without schema. The account name will be
   # prefixed to this value to create the FQDN
   # CLI flag: -ruler-storage.azure.endpoint-suffix
-  [endpoint_suffix: <string> | default = ""]
+  [endpoint_suffix: <string> | default = "blob.core.windows.net"]
 
   # Number of retries for recoverable errors
   # CLI flag: -ruler-storage.azure.max-retries
@@ -6185,6 +6561,59 @@ swift:
   # CLI flag: -ruler-storage.swift.request-timeout
   [request_timeout: <duration> | default = 5s]
 
+oci:
+  # The OCI configuration provider to use. Supported values are: default,
+  # instance-principal, raw, oke-workload-identity.
+  # CLI flag: -ruler-storage.oci.provider
+  [provider: <string> | default = "default"]
+
+  # The OCI bucket name.
+  # CLI flag: -ruler-storage.oci.bucket
+  [bucket: <string> | default = ""]
+
+  # The OCID of the compartment that contains the bucket.
+  # CLI flag: -ruler-storage.oci.compartment-ocid
+  [compartment_ocid: <string> | default = ""]
+
+  # The OCID of the tenancy. Required when the provider is 'raw'.
+  # CLI flag: -ruler-storage.oci.tenancy-ocid
+  [tenancy_ocid: <string> | default = ""]
+
+  # The OCID of the user. Required when the provider is 'raw'.
+  # CLI flag: -ruler-storage.oci.user-ocid
+  [user_ocid: <string> | default = ""]
+
+  # The OCI region. Required when the provider is 'raw'.
+  # CLI flag: -ruler-storage.oci.region
+  [region: <string> | default = ""]
+
+  # The fingerprint of the API signing key. Required when the provider is 'raw'.
+  # CLI flag: -ruler-storage.oci.fingerprint
+  [fingerprint: <string> | default = ""]
+
+  # The API signing private key in PEM format. Required when the provider is
+  # 'raw'.
+  # CLI flag: -ruler-storage.oci.private-key
+  [privatekey: <string> | default = ""]
+
+  # The passphrase for the API signing private key, if the key is encrypted.
+  # CLI flag: -ruler-storage.oci.private-key-passphrase
+  [passphrase: <string> | default = ""]
+
+  # The part size in bytes used for multipart uploads. 0 uses the provider
+  # default.
+  # CLI flag: -ruler-storage.oci.part-size
+  [part_size: <int> | default = 0]
+
+  # The maximum number of request attempts when encountering recoverable errors.
+  # Values of 0 or 1 disable retries.
+  # CLI flag: -ruler-storage.oci.max-request-retries
+  [max_request_retries: <int> | default = 3]
+
+  # The fixed interval in seconds to wait between request retry attempts.
+  # CLI flag: -ruler-storage.oci.request-retry-interval
+  [request_retry_interval: <int> | default = 10]
+
 filesystem:
   # Local filesystem storage directory.
   # CLI flag: -ruler-storage.filesystem.dir
@@ -6234,7 +6663,7 @@ The `runtime_configuration_storage_config` configures the storage backend for th
 # CLI flag: -runtime-config.file
 [file: <string> | default = ""]
 
-# Backend storage to use. Supported backends are: s3, gcs, azure, swift,
+# Backend storage to use. Supported backends are: s3, gcs, azure, swift, oci,
 # filesystem.
 # CLI flag: -runtime-config.backend
 [backend: <string> | default = "filesystem"]
@@ -6368,7 +6797,7 @@ azure:
   # Azure storage endpoint suffix without schema. The account name will be
   # prefixed to this value to create the FQDN
   # CLI flag: -runtime-config.azure.endpoint-suffix
-  [endpoint_suffix: <string> | default = ""]
+  [endpoint_suffix: <string> | default = "blob.core.windows.net"]
 
   # Number of retries for recoverable errors
   # CLI flag: -runtime-config.azure.max-retries
@@ -6511,6 +6940,59 @@ swift:
   # data is received on a request.
   # CLI flag: -runtime-config.swift.request-timeout
   [request_timeout: <duration> | default = 5s]
+
+oci:
+  # The OCI configuration provider to use. Supported values are: default,
+  # instance-principal, raw, oke-workload-identity.
+  # CLI flag: -runtime-config.oci.provider
+  [provider: <string> | default = "default"]
+
+  # The OCI bucket name.
+  # CLI flag: -runtime-config.oci.bucket
+  [bucket: <string> | default = ""]
+
+  # The OCID of the compartment that contains the bucket.
+  # CLI flag: -runtime-config.oci.compartment-ocid
+  [compartment_ocid: <string> | default = ""]
+
+  # The OCID of the tenancy. Required when the provider is 'raw'.
+  # CLI flag: -runtime-config.oci.tenancy-ocid
+  [tenancy_ocid: <string> | default = ""]
+
+  # The OCID of the user. Required when the provider is 'raw'.
+  # CLI flag: -runtime-config.oci.user-ocid
+  [user_ocid: <string> | default = ""]
+
+  # The OCI region. Required when the provider is 'raw'.
+  # CLI flag: -runtime-config.oci.region
+  [region: <string> | default = ""]
+
+  # The fingerprint of the API signing key. Required when the provider is 'raw'.
+  # CLI flag: -runtime-config.oci.fingerprint
+  [fingerprint: <string> | default = ""]
+
+  # The API signing private key in PEM format. Required when the provider is
+  # 'raw'.
+  # CLI flag: -runtime-config.oci.private-key
+  [privatekey: <string> | default = ""]
+
+  # The passphrase for the API signing private key, if the key is encrypted.
+  # CLI flag: -runtime-config.oci.private-key-passphrase
+  [passphrase: <string> | default = ""]
+
+  # The part size in bytes used for multipart uploads. 0 uses the provider
+  # default.
+  # CLI flag: -runtime-config.oci.part-size
+  [part_size: <int> | default = 0]
+
+  # The maximum number of request attempts when encountering recoverable errors.
+  # Values of 0 or 1 disable retries.
+  # CLI flag: -runtime-config.oci.max-request-retries
+  [max_request_retries: <int> | default = 3]
+
+  # The fixed interval in seconds to wait between request retry attempts.
+  # CLI flag: -runtime-config.oci.request-retry-interval
+  [request_retry_interval: <int> | default = 10]
 
 filesystem:
   # Local filesystem storage directory.
